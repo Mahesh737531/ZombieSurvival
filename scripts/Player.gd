@@ -4,8 +4,11 @@ const WALK_SPEED := 5.0
 const SPRINT_SPEED := 8.5
 const ACCEL := 14.0
 const FRICTION := 18.0
-const GRAVITY := 22.0
-const JUMP_SPEED := 7.5
+const GRAVITY := 20.0
+const JUMP_SPEED := 9.0
+const EXTRA_GRAVITY := 30.0
+const COYOTE_TIME := 0.12
+const JUMP_BUFFER := 0.12
 const CHAR_HEIGHT := 3.2
 const CHAR_RADIUS := 0.6
 
@@ -24,6 +27,8 @@ var _anim: AnimationPlayer
 var _current_anim := ""
 var _jump_lock := false
 var _move_amount := 0.0
+var _coyote := 0.0
+var _jump_buffer := 0.0
 
 func _ready() -> void:
 	if controls == null:
@@ -147,6 +152,8 @@ func _strip_root_motion(anim: Animation) -> void:
 			anim.track_set_key_value(i, k, vec)
 
 func _on_anim_finished(_name) -> void:
+	if _anim != null:
+		_anim.playback_speed = 1.0
 	if _jump_lock:
 		_jump_lock = false
 		_set_anim("idle")
@@ -189,11 +196,27 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 
-	if jump and not _was_jump and is_on_floor():
-		velocity.y = JUMP_SPEED
-		_jump_lock = true
-		_set_anim("jump")
+	if is_on_floor():
+		_coyote = COYOTE_TIME
+	else:
+		_coyote = maxf(_coyote - delta, 0.0)
+
+	if jump and not _was_jump:
+		_jump_buffer = JUMP_BUFFER
 	_was_jump = jump
+	_jump_buffer = maxf(_jump_buffer - delta, 0.0)
+
+	if _jump_buffer > 0.0 and _coyote > 0.0:
+		velocity.y = JUMP_SPEED
+		_jump_buffer = 0.0
+		_coyote = 0.0
+		_jump_lock = true
+		if _anim != null:
+			_anim.playback_speed = 1.8
+		_set_anim("jump")
+
+	if not jump and velocity.y > 0.0:
+		velocity.y -= EXTRA_GRAVITY * delta
 
 	_move_amount = lerp(_move_amount, dir.length(), clampf(delta * 10.0, 0.0, 1.0))
 	if not _jump_lock:
@@ -207,5 +230,10 @@ func _physics_process(delta: float) -> void:
 	if dir.length() > 0.05:
 		var want_yaw := atan2(dir.x, dir.z)
 		rotation.y = lerp_angle(rotation.y, want_yaw, clampf(delta * 10.0, 0.0, 1.0))
+
+	if _jump_lock and is_on_floor() and velocity.y <= 0.0:
+		_jump_lock = false
+	if not _jump_lock and _anim != null and _anim.playback_speed != 1.0:
+		_anim.playback_speed = 1.0
 
 	move_and_slide()

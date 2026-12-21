@@ -1,10 +1,10 @@
 extends Control
 
-const MIN_DIST := 6.0
+const MIN_DIST := 4.0
 const MAX_DIST := 24.0
 const SAVE_PATH := "user://settings.cfg"
 
-var camera_distance: float = 6.0
+var camera_distance: float = 5.0
 
 var _panel_rect := Rect2()
 var _track := Rect2()
@@ -42,7 +42,7 @@ func close_panel() -> void:
 func _load() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) == OK:
-		camera_distance = clampf(float(cfg.get_value("camera", "distance", 6.0)), MIN_DIST, MAX_DIST)
+		camera_distance = clampf(float(cfg.get_value("camera", "distance", 5.0)), MIN_DIST, MAX_DIST)
 
 func _save() -> void:
 	var cfg := ConfigFile.new()
