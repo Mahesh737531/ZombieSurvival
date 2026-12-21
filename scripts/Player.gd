@@ -6,6 +6,8 @@ const ACCEL := 14.0
 const FRICTION := 18.0
 const GRAVITY := 22.0
 const JUMP_SPEED := 7.5
+const CHAR_HEIGHT := 2.4
+const CHAR_RADIUS := 0.45
 const MariaScene = preload("res://assets/models/Maria.fbx")
 
 var controls: Node
@@ -46,9 +48,9 @@ func _ready() -> void:
 
 	var col := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
-	shape.radius = 0.4
-	shape.height = 1.8
-	col.position.y = 0.9
+	shape.radius = CHAR_RADIUS
+	shape.height = CHAR_HEIGHT
+	col.position.y = CHAR_HEIGHT * 0.5
 	col.shape = shape
 	add_child(col)
 
@@ -72,7 +74,7 @@ func _fit_model() -> void:
 			box = box.merge(b)
 	if not found or box.size.y <= 0.001:
 		return
-	var scale_factor := 1.8 / box.size.y
+	var scale_factor := CHAR_HEIGHT / box.size.y
 	_model.scale = Vector3.ONE * scale_factor
 	_model.position = Vector3(
 		-box.get_center().x * scale_factor,
