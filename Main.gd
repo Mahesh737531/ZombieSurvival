@@ -49,7 +49,7 @@ func _ready() -> void:
 
 	camera = Camera3D.new()
 	camera.name = "Camera3D"
-	camera.position = Vector3(0.0, 7.0, 13.0)
+	camera.position = Vector3(0.0, 4.7, 5.4)
 	add_child(camera)
 
 func _build_ground() -> void:
@@ -107,7 +107,7 @@ func _process(delta: float) -> void:
 		cam_pitch = clampf(cam_pitch + look.y * 0.005, -0.15, 0.95)
 		player.set("cam_yaw", cam_yaw)
 
-	var dist: float = 13.0
+	var dist: float = 6.0
 	if settings != null:
 		dist = float(settings.get("camera_distance"))
 	var cp := cos(cam_pitch)

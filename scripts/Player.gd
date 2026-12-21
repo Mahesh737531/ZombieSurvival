@@ -6,35 +6,43 @@ const ACCEL := 14.0
 const FRICTION := 18.0
 const GRAVITY := 22.0
 const JUMP_SPEED := 7.5
+const MariaScene = preload("res://assets/models/Maria.fbx")
 
 var controls: Node
 var cam_yaw := 0.0
 var _was_jump := false
 
+var _model: Node3D
+var _anim: AnimationPlayer
+var _idle_anim := ""
+var _walk_anim := ""
+var _current_anim := ""
+
 func _ready() -> void:
 	if controls == null:
 		controls = get_tree().get_first_node_in_group("virtual_controls")
 
-	var mesh := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.4
-	capsule.height = 1.8
-	mesh.mesh = capsule
-	mesh.position.y = 0.9
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.30, 0.65, 0.95)
-	mesh.material_override = mat
-	add_child(mesh)
+	var inst := MariaScene.instantiate()
+	if inst is Node3D:
+		_model = inst as Node3D
+		add_child(_model)
+		_fit_model()
 
-	var nose := MeshInstance3D.new()
-	var nose_box := BoxMesh.new()
-	nose_box.size = Vector3(0.18, 0.18, 0.35)
-	nose.mesh = nose_box
-	nose.position = Vector3(0.0, 1.35, -0.42)
-	var nose_mat := StandardMaterial3D.new()
-	nose_mat.albedo_color = Color(1.0, 0.85, 0.2)
-	nose.material_override = nose_mat
-	add_child(nose)
+	var players: Array = []
+	if _model != null:
+		players = _model.find_children("*", "AnimationPlayer", true, false)
+	if not players.is_empty():
+		_anim = players[0] as AnimationPlayer
+		var names := _anim.get_animation_list()
+		for n in names:
+			var low := String(n).to_lower()
+			if _idle_anim == "" and (low.contains("idle") or low.contains("stand")):
+				_idle_anim = String(n)
+			if _walk_anim == "" and (low.contains("walk") or low.contains("run")):
+				_walk_anim = String(n)
+		if _idle_anim == "":
+			_idle_anim = String(names[0]) if names.size() > 0 else ""
+		_set_anim(_idle_anim)
 
 	var col := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -46,6 +54,49 @@ func _ready() -> void:
 
 	floor_snap_length = 0.3
 	up_direction = Vector3.UP
+
+func _fit_model() -> void:
+	var box := AABB()
+	var found := false
+	var meshes := _model.find_children("*", "MeshInstance3D", true, false)
+	for m in meshes:
+		var mi: MeshInstance3D = m as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var b: AABB = mi.mesh.get_aabb()
+		b = _relative_transform(mi) * b
+		if not found:
+			box = b
+			found = true
+		else:
+			box = box.merge(b)
+	if not found or box.size.y <= 0.001:
+		return
+	var scale_factor := 1.8 / box.size.y
+	_model.scale = Vector3.ONE * scale_factor
+	_model.position = Vector3(
+		-box.center.x * scale_factor,
+		-box.position.y * scale_factor,
+		-box.center.z * scale_factor
+	)
+
+func _relative_transform(node: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var n: Node = node
+	while n != null:
+		if n is Node3D:
+			t = (n as Node3D).transform * t
+		if n == _model:
+			break
+		n = n.get_parent()
+	return t
+
+func _set_anim(name: String) -> void:
+	if _anim == null or name == "" or name == _current_anim:
+		return
+	if _anim.has_animation(name):
+		_anim.play(name)
+		_current_anim = name
 
 func _physics_process(delta: float) -> void:
 	var input := Vector2.ZERO
@@ -82,5 +133,9 @@ func _physics_process(delta: float) -> void:
 	if dir.length() > 0.05:
 		var want_yaw := atan2(-dir.x, -dir.z)
 		rotation.y = lerp_angle(rotation.y, want_yaw, clampf(delta * 10.0, 0.0, 1.0))
+		if _walk_anim != "":
+			_set_anim(_walk_anim)
+	elif _idle_anim != "":
+		_set_anim(_idle_anim)
 
 	move_and_slide()

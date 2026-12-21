@@ -10,7 +10,8 @@ produces a fresh APK that is copied into this phone's Downloads folder.
 - **Left half of screen**: touch anywhere — dynamic virtual joystick (movement is camera-relative)
 - **Right half of screen**: drag — orbit the camera (yaw + pitch)
 - `JUMP` / `SPRINT` small buttons (bottom-right): jump / hold to sprint. A touch starting on a button does not move the camera.
-- `SET` button (top-right): settings — drag/slider or `+`/`-` to set camera distance (6–24). Saved on device.
+- Main character: `assets/models/Maria.fbx` (auto-scaled to 1.8 m, feet on ground, animation auto-played)
+- `SET` button (top-right): settings — drag/slider or `+`/`-` to set camera distance (range 6–24, **default 6**). Saved on device.
 - Keyboard fallback for desktop: WASD move, Space jump, Shift sprint
 
 ## Download latest APK
@@ -27,7 +28,7 @@ bash download-apk.sh
   regenerate it unless the app is uninstalled first; otherwise Android will
   reject the update with a signature conflict.
 - Before shipping a **new gameplay step**, increment `version/code` in
-  `export_presets.cfg` (now: 4). Never lower it.
+  `export_presets.cfg` (now: 5). Never lower it.
 - Package id stays `com.mahesh737531.zombiesurvival`.
 
 Current status: **Step 2 — player movement + virtual controls + 3D ground**.
