@@ -2,6 +2,8 @@ extends CharacterBody3D
 
 signal health_changed(current: float, maximum: float)
 signal damaged(amount: float)
+signal ammo_changed(current: int, magazine: int, reloading: bool)
+signal died
 
 const WALK_SPEED := 5.0
 const SPRINT_SPEED := 8.5
@@ -12,6 +14,11 @@ const KNOCKBACK := 2.0
 const KNOCKBACK_MAX := 3.0
 const KNOCKBACK_FRICTION := 24.0
 const HIT_COOLDOWN := 0.6
+const MAG_SIZE := 12
+const FIRE_INTERVAL := 0.18
+const RELOAD_TIME := 1.2
+const SHOT_DAMAGE := 10.0
+const SHOT_RANGE := 26.0
 const CHAR_HEIGHT := 3.2
 const CHAR_RADIUS := 0.6
 
@@ -34,6 +41,11 @@ var health: float = 100.0
 var max_health: float = 100.0
 var _knockback := Vector3.ZERO
 var _hit_cooldown := 0.0
+var active: bool = true
+var ammo: int = MAG_SIZE
+var reloading: bool = false
+var _fire_timer := 0.0
+var _reload_timer := 0.0
 
 func _ready() -> void:
 	if controls == null:
@@ -181,23 +193,93 @@ func take_damage(amount: float, from_position: Vector3) -> void:
 	health = maxf(health - amount, 0.0)
 	health_changed.emit(health, max_health)
 	damaged.emit(amount)
+	if health <= 0.0:
+		active = false
+		died.emit()
+		return
 	var away := global_position - from_position
 	away.y = 0.0
 	if away.length() > 0.01:
 		_knockback += away.normalized() * KNOCKBACK
 		_knockback = _knockback.limit_length(KNOCKBACK_MAX)
 
+func notify_ammo() -> void:
+	ammo_changed.emit(ammo, MAG_SIZE, reloading)
+
+func _start_reload() -> void:
+	if reloading or ammo >= MAG_SIZE:
+		return
+	reloading = true
+	_reload_timer = RELOAD_TIME
+	notify_ammo()
+
+func _fire() -> void:
+	var from := global_position + Vector3(0.0, 1.35, 0.0)
+	var dir := Vector3(-sin(cam_yaw), 0.0, -cos(cam_yaw))
+	var to := from + dir * SHOT_RANGE
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.collision_mask = 2
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var end = to
+	if not hit.is_empty():
+		end = hit.get("position", to)
+		var collider = hit.get("collider")
+		if collider != null and collider.has_method("take_damage"):
+			collider.call("take_damage", SHOT_DAMAGE)
+	_draw_tracer(from, end)
+
+func _draw_tracer(from: Vector3, to: Vector3) -> void:
+	var tracer := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.05, 0.05, from.distance_to(to))
+	tracer.mesh = box
+	tracer.position = (from + to) * 0.5
+	tracer.look_at(to, Vector3.UP)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.85, 0.25)
+	tracer.material_override = mat
+	var parent: Node = get_parent()
+	if parent == null:
+		parent = get_tree().current_scene
+	if parent != null:
+		parent.add_child(tracer)
+	await get_tree().create_timer(0.07).timeout
+	if is_instance_valid(tracer):
+		tracer.queue_free()
+
 func _physics_process(delta: float) -> void:
+	if not active:
+		return
 	_hit_cooldown = maxf(_hit_cooldown - delta, 0.0)
 	var input := Vector2.ZERO
 	var sprinting := false
 	var jump := false
+	var fire := false
 	if controls != null:
 		input = controls.get("move_vector")
-		sprinting = controls.get("sprint_held")
-		jump = controls.get("jump_pressed")
+		sprinting = bool(controls.get("sprint_held"))
+		jump = bool(controls.get("jump_pressed"))
+		fire = bool(controls.get("fire_held"))
 	if typeof(input) != TYPE_VECTOR2:
 		input = Vector2.ZERO
+
+	_fire_timer = maxf(_fire_timer - delta, 0.0)
+	if reloading:
+		_reload_timer = maxf(_reload_timer - delta, 0.0)
+		if _reload_timer <= 0.0:
+			reloading = false
+			ammo = MAG_SIZE
+			notify_ammo()
+	elif fire and _fire_timer <= 0.0:
+		if ammo <= 0:
+			_start_reload()
+		else:
+			ammo -= 1
+			_fire_timer = FIRE_INTERVAL
+			_fire()
+			notify_ammo()
+			if ammo <= 0:
+				_start_reload()
 
 	var forward := Vector3(-sin(cam_yaw), 0.0, -cos(cam_yaw))
 	var right := Vector3(cos(cam_yaw), 0.0, -sin(cam_yaw))

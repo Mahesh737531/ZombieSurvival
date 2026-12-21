@@ -1,13 +1,18 @@
 extends CharacterBody3D
 
+signal died(zombie: Node)
+
 const GRAVITY := 20.0
 const SPEED := 2.4
 const TURN_SPEED := 6.0
 const ATTACK_RANGE := 1.7
 const ATTACK_INTERVAL := 1.0
 const DAMAGE := 12.0
+const MAX_HEALTH := 30.0
 
 var target: Node3D
+var health: float = MAX_HEALTH
+var active: bool = true
 var _attack_timer := 0.0
 
 func _ready() -> void:
@@ -58,7 +63,18 @@ func _build_body() -> void:
 	col.shape = shape
 	add_child(col)
 
+func take_damage(amount: float) -> void:
+	if not active:
+		return
+	health = maxf(health - amount, 0.0)
+	if health <= 0.0:
+		active = false
+		died.emit(self)
+		queue_free()
+
 func _physics_process(delta: float) -> void:
+	if not active:
+		return
 	_attack_timer = maxf(_attack_timer - delta, 0.0)
 
 	if target == null or not is_instance_valid(target):

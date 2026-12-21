@@ -3,6 +3,7 @@ extends Control
 var move_vector: Vector2 = Vector2.ZERO
 var jump_pressed: bool = false
 var sprint_held: bool = false
+var fire_held: bool = false
 
 var _joy_radius := 100.0
 var _btn_radius := 55.0
@@ -14,6 +15,12 @@ var _jump_center := Vector2.ZERO
 var _jump_finger := -1
 var _sprint_center := Vector2.ZERO
 var _sprint_finger := -1
+var _fire_center := Vector2.ZERO
+var _fire_finger := -1
+
+var _restart_center := Vector2.ZERO
+var _restart_r := 80.0
+var _was_game_over := false
 
 var _cam_finger := -1
 var _cam_last := Vector2.ZERO
@@ -40,6 +47,9 @@ func _layout() -> void:
 	_btn_radius = clampf(s.y * 0.065, 42.0, 64.0)
 	_jump_center = Vector2(s.x - _btn_radius - 28.0, s.y - _btn_radius - 28.0)
 	_sprint_center = Vector2(s.x - 3.0 * _btn_radius - 56.0, s.y - _btn_radius - 28.0)
+	_fire_center = Vector2(s.x - _btn_radius - 28.0, s.y - 3.0 * _btn_radius - 78.0)
+	_restart_center = Vector2(s.x * 0.5, s.y * 0.58)
+	_restart_r = clampf(s.y * 0.09, 60.0, 95.0)
 	_settings_pos = Vector2(s.x - 46.0, 46.0)
 	queue_redraw()
 
@@ -51,6 +61,10 @@ func consume_look() -> Vector2:
 func _settings_open() -> bool:
 	var sp := get_tree().get_first_node_in_group("settings_panel")
 	return sp != null and bool(sp.call("is_open"))
+
+func _is_game_over() -> bool:
+	var hud_node := get_tree().get_first_node_in_group("hud")
+	return hud_node != null and bool(hud_node.call("is_game_over"))
 
 func _input(event: InputEvent) -> void:
 	if _settings_open():
@@ -77,6 +91,10 @@ func _handle_touch(t: InputEventScreenTouch) -> void:
 		_end_pointer(t.index)
 
 func _start_pointer(idx: int, pos: Vector2) -> void:
+	if _is_game_over():
+		if _near(pos, _restart_center, _restart_r):
+			get_tree().reload_current_scene()
+		return
 	var half: float = get_viewport().size.x * 0.5
 	if _near(pos, _settings_pos, _settings_r * 1.2):
 		_joy_finger = -1
@@ -90,6 +108,8 @@ func _start_pointer(idx: int, pos: Vector2) -> void:
 		_jump_finger = idx
 	elif _near(pos, _sprint_center, _btn_radius * 1.2) and _sprint_finger == -1:
 		_sprint_finger = idx
+	elif _near(pos, _fire_center, _btn_radius * 1.2) and _fire_finger == -1:
+		_fire_finger = idx
 	elif pos.x < half and _joy_finger == -1:
 		_joy_finger = idx
 		_joy_center = pos
@@ -115,11 +135,18 @@ func _end_pointer(idx: int) -> void:
 		_jump_finger = -1
 	if idx == _sprint_finger:
 		_sprint_finger = -1
+	if idx == _fire_finger:
+		_fire_finger = -1
 	if idx == _cam_finger:
 		_cam_finger = -1
 	queue_redraw()
 
 func _process(_delta: float) -> void:
+	var go := _is_game_over()
+	if go != _was_game_over:
+		_was_game_over = go
+		queue_redraw()
+
 	var v := _joy_vector
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		v.x -= 1.0
@@ -132,11 +159,22 @@ func _process(_delta: float) -> void:
 	move_vector = v.limit_length(1.0)
 	jump_pressed = _jump_finger != -1 or Input.is_key_pressed(KEY_SPACE)
 	sprint_held = _sprint_finger != -1 or Input.is_key_pressed(KEY_SHIFT)
+	fire_held = _fire_finger != -1 or Input.is_key_pressed(KEY_F)
 
 func _near(p: Vector2, c: Vector2, r: float) -> bool:
 	return p.distance_to(c) <= r
 
 func _draw() -> void:
+	var font := ThemeDB.fallback_font
+
+	if _is_game_over():
+		draw_circle(_restart_center, _restart_r, Color(0.85, 0.15, 0.15, 0.95))
+		draw_arc(_restart_center, _restart_r, 0.0, TAU, 48, Color(1.0, 1.0, 1.0, 0.8), 3.0)
+		if font != null:
+			draw_string(font, _restart_center + Vector2(-_restart_r, 10.0), "RESTART",
+				HORIZONTAL_ALIGNMENT_CENTER, _restart_r * 2.0, 30, Color.WHITE)
+		return
+
 	draw_circle(_settings_pos, _settings_r, Color(0.20, 0.22, 0.30, 0.85))
 	draw_arc(_settings_pos, _settings_r, 0.0, TAU, 32, Color(1.0, 1.0, 1.0, 0.6), 2.0)
 
@@ -149,16 +187,20 @@ func _draw() -> void:
 
 	var jump_col := Color(0.20, 0.90, 0.40, 0.85) if _jump_finger != -1 else Color(0.10, 0.50, 0.22, 0.60)
 	var sprint_col := Color(1.0, 0.75, 0.20, 0.85) if _sprint_finger != -1 else Color(0.50, 0.38, 0.10, 0.60)
+	var fire_col := Color(1.0, 0.30, 0.18, 0.95) if _fire_finger != -1 else Color(0.60, 0.13, 0.10, 0.70)
 	draw_circle(_jump_center, _btn_radius, jump_col)
 	draw_arc(_jump_center, _btn_radius, 0.0, TAU, 40, Color(1.0, 1.0, 1.0, 0.7), 3.0)
 	draw_circle(_sprint_center, _btn_radius, sprint_col)
 	draw_arc(_sprint_center, _btn_radius, 0.0, TAU, 40, Color(1.0, 1.0, 1.0, 0.7), 3.0)
+	draw_circle(_fire_center, _btn_radius, fire_col)
+	draw_arc(_fire_center, _btn_radius, 0.0, TAU, 40, Color(1.0, 1.0, 1.0, 0.7), 3.0)
 
-	var font := ThemeDB.fallback_font
 	if font != null:
 		draw_string(font, _jump_center + Vector2(-100.0, 8.0), "JUMP",
 			HORIZONTAL_ALIGNMENT_CENTER, 200.0, 24, Color.WHITE)
 		draw_string(font, _sprint_center + Vector2(-100.0, 8.0), "SPRINT",
 			HORIZONTAL_ALIGNMENT_CENTER, 200.0, 22, Color.WHITE)
+		draw_string(font, _fire_center + Vector2(-100.0, 8.0), "FIRE",
+			HORIZONTAL_ALIGNMENT_CENTER, 200.0, 26, Color.WHITE)
 		draw_string(font, _settings_pos + Vector2(-30.0, 8.0), "SET",
 			HORIZONTAL_ALIGNMENT_CENTER, 60.0, 20, Color.WHITE)

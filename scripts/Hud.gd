@@ -3,9 +3,16 @@ extends Control
 var player: Node = null
 var health: float = 100.0
 var max_health: float = 100.0
+var ammo: int = 12
+var magazine: int = 12
+var reloading: bool = false
+var zombie_count: int = 0
+var kills: int = 0
+var game_over: bool = false
 var _flash: float = 0.0
 
 func _ready() -> void:
+	add_to_group("hud")
 	anchor_right = 1.0
 	anchor_bottom = 1.0
 	offset_left = 0.0
@@ -13,6 +20,7 @@ func _ready() -> void:
 	offset_right = 0.0
 	offset_bottom = 0.0
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	get_viewport().size_changed.connect(queue_redraw)
 
 func setup(p: Node) -> void:
 	player = p
@@ -24,6 +32,11 @@ func setup(p: Node) -> void:
 		player.connect("health_changed", Callable(self, "_on_health_changed"))
 	if player.has_signal("damaged"):
 		player.connect("damaged", Callable(self, "_on_damaged"))
+	if player.has_signal("ammo_changed"):
+		player.connect("ammo_changed", Callable(self, "_on_ammo_changed"))
+	if player.has_signal("died"):
+		player.connect("died", Callable(self, "_on_player_died"))
+	player.call("notify_ammo")
 	queue_redraw()
 
 func _on_health_changed(current: float, maximum: float) -> void:
@@ -33,6 +46,30 @@ func _on_health_changed(current: float, maximum: float) -> void:
 
 func _on_damaged(_amount: float) -> void:
 	_flash = 1.0
+
+func _on_ammo_changed(current: int, magazine_size: int, is_reloading: bool) -> void:
+	ammo = current
+	magazine = magazine_size
+	reloading = is_reloading
+	queue_redraw()
+
+func _on_player_died() -> void:
+	show_game_over()
+
+func set_zombie_count(count: int) -> void:
+	zombie_count = count
+	queue_redraw()
+
+func set_kills(count: int) -> void:
+	kills = count
+	queue_redraw()
+
+func show_game_over() -> void:
+	game_over = true
+	queue_redraw()
+
+func is_game_over() -> bool:
+	return game_over
 
 func _process(delta: float) -> void:
 	if _flash > 0.0:
@@ -54,9 +91,25 @@ func _draw() -> void:
 
 	var font := ThemeDB.fallback_font
 	if font != null:
-		var text := "HP %d / %d" % [roundi(health), roundi(max_health)]
-		draw_string(font, origin + Vector2(0.0, -7.0), text,
+		draw_string(font, origin + Vector2(0.0, -7.0),
+			"HP %d / %d" % [roundi(health), roundi(max_health)],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
+		var ammo_text := "AMMO %d / %d" % [ammo, magazine]
+		if reloading:
+			ammo_text = "RELOADING..."
+		draw_string(font, origin + Vector2(0.0, 48.0), ammo_text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1.0, 0.85, 0.35))
+		draw_string(font, origin + Vector2(0.0, 74.0),
+			"ZOMBIES %d    KILLS %d" % [zombie_count, kills],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.80, 0.90, 1.0))
+
+	if game_over:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, 0.66))
+		if font != null:
+			draw_string(font, Vector2(0.0, size.y * 0.40), "GAME OVER",
+				HORIZONTAL_ALIGNMENT_CENTER, size.x, 46, Color(1.0, 0.25, 0.20))
+			draw_string(font, Vector2(0.0, size.y * 0.40 + 54.0), "Kills: %d" % kills,
+				HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, Color.WHITE)
 
 	if _flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.0, 0.0, _flash * 0.22))

@@ -16,6 +16,8 @@ var settings: Control
 var hud: Control
 var zombies := []
 var _landmark_spots := []
+var kills := 0
+var game_over := false
 var _spawn_timer := 0.0
 var _zombie_id := 0
 
@@ -39,9 +41,15 @@ func _ready() -> void:
 	_build_landmarks()
 
 	# UI first so the player can find the controls group on _ready().
+	# HUD is added before controls so the RESTART button draws on top.
 	var layer := CanvasLayer.new()
 	layer.name = "UI"
 	add_child(layer)
+
+	hud = HudScript.new()
+	hud.name = "Hud"
+	layer.add_child(hud)
+
 	controls = ControlsScript.new()
 	controls.name = "VirtualControls"
 	layer.add_child(controls)
@@ -56,11 +64,9 @@ func _ready() -> void:
 	add_child(p)
 	p.set("controls", controls)
 	p.add_to_group("player")
+	p.connect("died", Callable(self, "_on_player_died"))
 	player = p
 
-	hud = HudScript.new()
-	hud.name = "Hud"
-	layer.add_child(hud)
 	hud.call("setup", p)
 
 	camera = Camera3D.new()
@@ -116,6 +122,8 @@ func _build_landmarks() -> void:
 		add_child(body)
 
 func _physics_process(delta: float) -> void:
+	if game_over:
+		return
 	_spawn_timer += delta
 	if _spawn_timer >= SPAWN_INTERVAL:
 		_spawn_timer = 0.0
@@ -149,8 +157,29 @@ func _spawn_zombie() -> void:
 	pos.y = 1.0
 	z.global_position = pos
 	z.set("target", player)
+	z.connect("died", Callable(self, "_on_zombie_died"))
 	add_child(z)
 	zombies.append(z)
+	_refresh_hud_counts()
+
+func _on_zombie_died(zombie: Node) -> void:
+	zombies.erase(zombie)
+	kills += 1
+	_refresh_hud_counts()
+
+func _on_player_died() -> void:
+	game_over = true
+	for z in zombies:
+		if is_instance_valid(z):
+			z.set("active", false)
+	if hud != null:
+		hud.call("show_game_over")
+
+func _refresh_hud_counts() -> void:
+	if hud == null:
+		return
+	hud.call("set_zombie_count", zombies.size())
+	hud.call("set_kills", kills)
 
 func _process(delta: float) -> void:
 	if player == null or camera == null:
