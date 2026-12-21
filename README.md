@@ -20,7 +20,7 @@ produces a fresh APK that is copied into this phone's Downloads folder.
 - 4 zombies spawn around the player at start; 1 more every 7 seconds (max 10)
 - Zombies chase the player and deal 12 damage once per second on contact
 - Player health: 100; top-left HP bar drops on hit and the screen flashes red
-- Getting hit also knocks the player back briefly
+- Getting hit gives a small, capped knockback with a 0.6 s cooldown; zombies do not physically shove the player
 - Combat, ammo, game over and restart are still Step 4
 
 ## Download latest APK
@@ -37,7 +37,7 @@ bash download-apk.sh
   regenerate it unless the app is uninstalled first; otherwise Android will
   reject the update with a signature conflict.
 - Before shipping a **new gameplay step**, increment `version/code` in
-  `export_presets.cfg` (now: 13). Never lower it.
+  `export_presets.cfg` (now: 14). Never lower it.
 - Package id stays `com.mahesh737531.zombiesurvival`.
 
 Current status: **Step 3 — zombies spawn + chase + damage**.

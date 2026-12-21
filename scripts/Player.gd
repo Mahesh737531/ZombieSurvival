@@ -8,8 +8,10 @@ const SPRINT_SPEED := 8.5
 const ACCEL := 14.0
 const FRICTION := 18.0
 const GRAVITY := 20.0
-const KNOCKBACK := 6.0
-const KNOCKBACK_FRICTION := 18.0
+const KNOCKBACK := 2.0
+const KNOCKBACK_MAX := 3.0
+const KNOCKBACK_FRICTION := 24.0
+const HIT_COOLDOWN := 0.6
 const CHAR_HEIGHT := 3.2
 const CHAR_RADIUS := 0.6
 
@@ -31,6 +33,7 @@ var _move_amount := 0.0
 var health: float = 100.0
 var max_health: float = 100.0
 var _knockback := Vector3.ZERO
+var _hit_cooldown := 0.0
 
 func _ready() -> void:
 	if controls == null:
@@ -54,6 +57,8 @@ func _ready() -> void:
 
 	floor_snap_length = 0.3
 	up_direction = Vector3.UP
+	collision_layer = 4
+	collision_mask = 1
 
 func _fit_model() -> void:
 	var box := AABB()
@@ -170,8 +175,9 @@ func _set_anim(name: String) -> void:
 		_current_anim = name
 
 func take_damage(amount: float, from_position: Vector3) -> void:
-	if health <= 0.0:
+	if health <= 0.0 or _hit_cooldown > 0.0:
 		return
+	_hit_cooldown = HIT_COOLDOWN
 	health = maxf(health - amount, 0.0)
 	health_changed.emit(health, max_health)
 	damaged.emit(amount)
@@ -179,8 +185,10 @@ func take_damage(amount: float, from_position: Vector3) -> void:
 	away.y = 0.0
 	if away.length() > 0.01:
 		_knockback += away.normalized() * KNOCKBACK
+		_knockback = _knockback.limit_length(KNOCKBACK_MAX)
 
 func _physics_process(delta: float) -> void:
+	_hit_cooldown = maxf(_hit_cooldown - delta, 0.0)
 	var input := Vector2.ZERO
 	var sprinting := false
 	var jump := false

@@ -13,7 +13,7 @@ var _attack_timer := 0.0
 func _ready() -> void:
 	add_to_group("zombies")
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = 1 # world only; player is layer 4, damage is handled by distance
 	floor_snap_length = 0.3
 	up_direction = Vector3.UP
 	_build_body()
