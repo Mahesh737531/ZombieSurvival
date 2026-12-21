@@ -8,6 +8,7 @@ const HudScript = preload("res://scripts/Hud.gd")
 
 const MAX_ZOMBIES := 10
 const SPAWN_INTERVAL := 7.0
+const SHOULDER_OFFSET := 0.9
 
 var player: CharacterBody3D
 var camera: Camera3D
@@ -197,7 +198,8 @@ func _process(delta: float) -> void:
 	if settings != null:
 		dist = float(settings.get("camera_distance"))
 	var cp := cos(cam_pitch)
-	var focus := player.position + Vector3(0.0, 1.9, 0.0)
+	var shoulder := Vector3(cos(cam_yaw), 0.0, -sin(cam_yaw)) * SHOULDER_OFFSET
+	var focus := player.position + Vector3(0.0, 1.9, 0.0) + shoulder
 	var offset := Vector3(sin(cam_yaw) * cp, sin(cam_pitch) + 0.20, cos(cam_yaw) * cp) * dist
 	camera.position = camera.position.lerp(focus + offset, clampf(delta * 8.0, 0.0, 1.0))
 	camera.look_at(focus)

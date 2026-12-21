@@ -47,6 +47,11 @@ var ammo: int = MAG_SIZE
 var reloading: bool = false
 var _fire_timer := 0.0
 var _reload_timer := 0.0
+var _gun: Node3D
+var _muzzle: Node3D
+var _flash_mesh: MeshInstance3D
+var _flash_timer := 0.0
+var _aim_point := Vector3.FORWARD
 
 func _ready() -> void:
 	if controls == null:
@@ -59,6 +64,7 @@ func _ready() -> void:
 		_fit_model()
 
 	_install_animations()
+	_build_gun()
 
 	var col := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -72,6 +78,55 @@ func _ready() -> void:
 	up_direction = Vector3.UP
 	collision_layer = 4
 	collision_mask = 1
+
+func _build_gun() -> void:
+	_gun = Node3D.new()
+	_gun.name = "Pistol"
+	add_child(_gun)
+	_gun.position = Vector3(0.45, 1.35, -0.15)
+
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.12, 0.13, 0.15)
+
+	var body := MeshInstance3D.new()
+	var body_box := BoxMesh.new()
+	body_box.size = Vector3(0.12, 0.16, 0.65)
+	body.mesh = body_box
+	body.position = Vector3(0.0, 0.0, -0.25)
+	body.material_override = mat
+	_gun.add_child(body)
+
+	var barrel := MeshInstance3D.new()
+	var barrel_box := BoxMesh.new()
+	barrel_box.size = Vector3(0.06, 0.06, 0.35)
+	barrel.mesh = barrel_box
+	barrel.position = Vector3(0.0, 0.0, -0.65)
+	barrel.material_override = mat
+	_gun.add_child(barrel)
+
+	var grip := MeshInstance3D.new()
+	var grip_box := BoxMesh.new()
+	grip_box.size = Vector3(0.10, 0.24, 0.12)
+	grip.mesh = grip_box
+	grip.position = Vector3(0.0, -0.17, -0.02)
+	grip.material_override = mat
+	_gun.add_child(grip)
+
+	_muzzle = Node3D.new()
+	_muzzle.name = "Muzzle"
+	_muzzle.position = Vector3(0.0, 0.0, -0.85)
+	_gun.add_child(_muzzle)
+
+	_flash_mesh = MeshInstance3D.new()
+	var flash_sphere := SphereMesh.new()
+	flash_sphere.radius = 0.13
+	_flash_mesh.mesh = flash_sphere
+	var flash_mat := StandardMaterial3D.new()
+	flash_mat.albedo_color = Color(1.0, 0.78, 0.20)
+	_flash_mesh.material_override = flash_mat
+	_flash_mesh.position = Vector3(0.0, 0.0, -0.06)
+	_flash_mesh.visible = false
+	_muzzle.add_child(_flash_mesh)
 
 func _fit_model() -> void:
 	var box := AABB()
@@ -204,6 +259,29 @@ func take_damage(amount: float, from_position: Vector3) -> void:
 		_knockback += away.normalized() * KNOCKBACK
 		_knockback = _knockback.limit_length(KNOCKBACK_MAX)
 
+func _process(delta: float) -> void:
+	if camera == null:
+		camera = get_viewport().get_camera_3d()
+	if _gun == null or _muzzle == null or camera == null:
+		return
+
+	var screen_center: Vector2 = get_viewport().size * 0.5
+	var ray_from := camera.project_ray_origin(screen_center)
+	var ray_dir := camera.project_ray_normal(screen_center)
+	var ray_to := ray_from + ray_dir * SHOT_RANGE
+	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to)
+	query.collision_mask = 3
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	_aim_point = ray_to
+	if not hit.is_empty():
+		_aim_point = hit.get("position", ray_to)
+	_gun.look_at(_aim_point, Vector3.UP)
+
+	if _flash_timer > 0.0:
+		_flash_timer = maxf(_flash_timer - delta, 0.0)
+		if _flash_timer <= 0.0 and _flash_mesh != null:
+			_flash_mesh.visible = false
+
 func notify_ammo() -> void:
 	ammo_changed.emit(ammo, MAG_SIZE, reloading)
 
@@ -220,7 +298,7 @@ func _fire() -> void:
 	if camera == null:
 		return
 
-	var muzzle := global_position + Vector3(0.0, 1.35, 0.0)
+	var muzzle := _muzzle.global_position if _muzzle != null else global_position + Vector3(0.0, 1.35, 0.0)
 	var screen_center: Vector2 = get_viewport().size * 0.5
 	var ray_from := camera.project_ray_origin(screen_center)
 	var ray_dir := camera.project_ray_normal(screen_center)
@@ -235,6 +313,9 @@ func _fire() -> void:
 		var collider = hit.get("collider")
 		if collider != null and collider.has_method("take_damage"):
 			collider.call("take_damage", SHOT_DAMAGE)
+	if _flash_mesh != null:
+		_flash_mesh.visible = true
+		_flash_timer = 0.05
 	_draw_tracer(muzzle, end)
 
 func _draw_tracer(from: Vector3, to: Vector3) -> void:
