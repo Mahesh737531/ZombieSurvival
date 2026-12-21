@@ -6,9 +6,14 @@ const ACCEL := 14.0
 const FRICTION := 18.0
 const GRAVITY := 22.0
 const JUMP_SPEED := 7.5
-const CHAR_HEIGHT := 2.4
-const CHAR_RADIUS := 0.45
+const CHAR_HEIGHT := 3.2
+const CHAR_RADIUS := 0.6
+
 const MariaScene = preload("res://assets/models/Maria.fbx")
+const IdleScene = preload("res://assets/models/animations/Standing_Idle.fbx")
+const WalkScene = preload("res://assets/models/animations/Walking.fbx")
+const RunScene = preload("res://assets/models/animations/Running.fbx")
+const JumpScene = preload("res://assets/models/animations/Jumping.fbx")
 
 var controls: Node
 var cam_yaw := 0.0
@@ -16,9 +21,8 @@ var _was_jump := false
 
 var _model: Node3D
 var _anim: AnimationPlayer
-var _idle_anim := ""
-var _walk_anim := ""
 var _current_anim := ""
+var _jump_lock := false
 
 func _ready() -> void:
 	if controls == null:
@@ -30,21 +34,7 @@ func _ready() -> void:
 		add_child(_model)
 		_fit_model()
 
-	var players: Array = []
-	if _model != null:
-		players = _model.find_children("*", "AnimationPlayer", true, false)
-	if not players.is_empty():
-		_anim = players[0] as AnimationPlayer
-		var names := _anim.get_animation_list()
-		for n in names:
-			var low := String(n).to_lower()
-			if _idle_anim == "" and (low.contains("idle") or low.contains("stand")):
-				_idle_anim = String(n)
-			if _walk_anim == "" and (low.contains("walk") or low.contains("run")):
-				_walk_anim = String(n)
-		if _idle_anim == "":
-			_idle_anim = String(names[0]) if names.size() > 0 else ""
-		_set_anim(_idle_anim)
+	_install_animations()
 
 	var col := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -93,6 +83,55 @@ func _relative_transform(node: Node3D) -> Transform3D:
 		n = n.get_parent()
 	return t
 
+func _install_animations() -> void:
+	if _model == null:
+		return
+	var players := _model.find_children("*", "AnimationPlayer", true, false)
+	if not players.is_empty():
+		_anim = players[0] as AnimationPlayer
+	else:
+		_anim = AnimationPlayer.new()
+		_anim.name = "AnimationPlayer"
+		_model.add_child(_anim)
+
+	_install_clip("idle", _first_anim(IdleScene), true)
+	_install_clip("walk", _first_anim(WalkScene), true)
+	_install_clip("run", _first_anim(RunScene), true)
+	_install_clip("jump", _first_anim(JumpScene), false)
+
+	if not _anim.has_animation("idle") and _anim.get_animation_list().size() > 0:
+		_install_clip("idle", _anim.get_animation(String(_anim.get_animation_list()[0])).duplicate() as Animation, true)
+
+	_anim.animation_finished.connect(_on_anim_finished)
+	_set_anim("idle")
+
+func _first_anim(scene) -> Animation:
+	var inst = scene.instantiate()
+	var result: Animation = null
+	var ps := inst.find_children("*", "AnimationPlayer", true, false)
+	if not ps.is_empty():
+		var src: AnimationPlayer = ps[0] as AnimationPlayer
+		var names := src.get_animation_list()
+		if names.size() > 0:
+			var a := src.get_animation(String(names[0]))
+			if a != null:
+				result = a.duplicate() as Animation
+	inst.free()
+	return result
+
+func _install_clip(name: String, anim: Animation, loop: bool) -> void:
+	if _anim == null or anim == null:
+		return
+	anim.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
+	if _anim.has_animation(name):
+		_anim.remove_animation(name)
+	_anim.add_animation(name, anim)
+
+func _on_anim_finished(_name) -> void:
+	if _jump_lock:
+		_jump_lock = false
+		_set_anim("idle")
+
 func _set_anim(name: String) -> void:
 	if _anim == null or name == "" or name == _current_anim:
 		return
@@ -130,14 +169,20 @@ func _physics_process(delta: float) -> void:
 
 	if jump and not _was_jump and is_on_floor():
 		velocity.y = JUMP_SPEED
+		_jump_lock = true
+		_set_anim("jump")
 	_was_jump = jump
+
+	if not _jump_lock:
+		if dir.length() > 0.1 and sprinting:
+			_set_anim("run")
+		elif dir.length() > 0.1:
+			_set_anim("walk")
+		else:
+			_set_anim("idle")
 
 	if dir.length() > 0.05:
 		var want_yaw := atan2(-dir.x, -dir.z)
 		rotation.y = lerp_angle(rotation.y, want_yaw, clampf(delta * 10.0, 0.0, 1.0))
-		if _walk_anim != "":
-			_set_anim(_walk_anim)
-	elif _idle_anim != "":
-		_set_anim(_idle_anim)
 
 	move_and_slide()
