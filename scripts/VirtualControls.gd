@@ -67,7 +67,7 @@ func _handle_touch(t: InputEventScreenTouch) -> void:
 		_end_pointer(t.index)
 
 func _start_pointer(idx: int, pos: Vector2) -> void:
-	var half := get_viewport().size.x * 0.5
+	var half: float = get_viewport().size.x * 0.5
 	if _near(pos, _jump_center, _btn_radius * 1.2) and _jump_finger == -1:
 		_jump_finger = idx
 	elif _near(pos, _sprint_center, _btn_radius * 1.2) and _sprint_finger == -1:
@@ -119,7 +119,7 @@ func _near(p: Vector2, c: Vector2, r: float) -> bool:
 	return p.distance_to(c) <= r
 
 func _draw() -> void:
-	var half := get_viewport().size.x * 0.5
+	var half: float = get_viewport().size.x * 0.5
 	draw_line(Vector2(half, 0.0), Vector2(half, get_viewport().size.y),
 		Color(1.0, 1.0, 1.0, 0.08), 2.0)
 
