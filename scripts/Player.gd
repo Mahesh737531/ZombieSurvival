@@ -108,7 +108,7 @@ func _install_animations() -> void:
 func _first_anim(scene) -> Animation:
 	var inst = scene.instantiate()
 	var result: Animation = null
-	var ps := inst.find_children("*", "AnimationPlayer", true, false)
+	var ps: Array = inst.find_children("*", "AnimationPlayer", true, false)
 	if not ps.is_empty():
 		var src: AnimationPlayer = ps[0] as AnimationPlayer
 		var names := src.get_animation_list()
