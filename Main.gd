@@ -5,6 +5,10 @@ const ControlsScript = preload("res://scripts/VirtualControls.gd")
 
 var player: CharacterBody3D
 var camera: Camera3D
+var controls: Control
+
+var cam_yaw := 0.0
+var cam_pitch := 0.45
 
 func _ready() -> void:
 	var world_env := Environment.new()
@@ -26,7 +30,7 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "UI"
 	add_child(layer)
-	var controls: Control = ControlsScript.new()
+	controls = ControlsScript.new()
 	controls.name = "VirtualControls"
 	layer.add_child(controls)
 
@@ -90,6 +94,16 @@ func _build_landmarks() -> void:
 func _process(delta: float) -> void:
 	if player == null or camera == null:
 		return
-	var want := player.position + Vector3(0.0, 7.0, 13.0)
-	camera.position = camera.position.lerp(want, clampf(delta * 5.0, 0.0, 1.0))
+
+	if controls != null:
+		var look: Vector2 = controls.call("consume_look")
+		cam_yaw -= look.x * 0.005
+		cam_pitch = clampf(cam_pitch + look.y * 0.005, -0.15, 0.95)
+		player.set("cam_yaw", cam_yaw)
+
+	var dist := 13.0
+	var cp := cos(cam_pitch)
+	var offset := Vector3(sin(cam_yaw) * cp, sin(cam_pitch) + 0.35, cos(cam_yaw) * cp) * dist
+	var want := player.position + offset + Vector3(0.0, 1.0, 0.0)
+	camera.position = camera.position.lerp(want, clampf(delta * 8.0, 0.0, 1.0))
 	camera.look_at(player.position + Vector3(0.0, 1.0, 0.0))

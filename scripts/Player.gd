@@ -8,6 +8,7 @@ const GRAVITY := 22.0
 const JUMP_SPEED := 7.5
 
 var controls: Node
+var cam_yaw := 0.0
 var _was_jump := false
 
 func _ready() -> void:
@@ -57,7 +58,9 @@ func _physics_process(delta: float) -> void:
 	if typeof(input) != TYPE_VECTOR2:
 		input = Vector2.ZERO
 
-	var dir := Vector3(input.x, 0.0, -input.y)
+	var forward := Vector3(-sin(cam_yaw), 0.0, -cos(cam_yaw))
+	var right := Vector3(cos(cam_yaw), 0.0, -sin(cam_yaw))
+	var dir := right * input.x + forward * (-input.y)
 	if dir.length() > 1.0:
 		dir = dir.normalized()
 
