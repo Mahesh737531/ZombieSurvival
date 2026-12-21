@@ -40,7 +40,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _draw() -> void:
-	var size := get_viewport().size
+	var size: Vector2 = get_viewport().size
 	var bar_w: float = clampf(size.x * 0.34, 180.0, 360.0)
 	var bar_h: float = 20.0
 	var origin := Vector2(24.0, 24.0)
