@@ -56,10 +56,18 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
+      - name: Smoke test main scene
+        run: |
+          timeout 240 godot --headless --editor --quit || true
+          timeout 180 godot --headless --path . --quit-after 10 2>&1 | tee smoke.log
+          if grep -qE 'SCRIPT ERROR|Parse Error|Compile Error' smoke.log; then
+            echo "Script error found in smoke test" >&2
+            exit 1
+          fi
+
       - name: Export APK
         run: |
           godot --version
-          timeout 240 godot --headless --editor --quit || true
           mkdir -p build
           timeout 600 godot --headless --path . --install-android-build-template \
             --export-debug "Android" build/ZombieSurvival.apk

@@ -5,6 +5,13 @@ Android-only game. All controls are on-screen virtual buttons.
 Builds run in GitHub Actions (`Godot Android Build`); each confirmed step
 produces a fresh APK that is copied into this phone's Downloads folder.
 
+## Controls (Step 2)
+
+- Left circle: virtual joystick — move
+- `JUMP` button (right): jump
+- `SPRINT` button (right): hold to sprint
+- Keyboard fallback for desktop: WASD / arrows, Space, Shift
+
 ## Download latest APK
 
 ```bash
@@ -19,8 +26,8 @@ bash download-apk.sh
   regenerate it unless the app is uninstalled first; otherwise Android will
   reject the update with a signature conflict.
 - Before shipping a **new gameplay step**, increment `version/code` in
-  `export_presets.cfg` (now: 1). Never lower it.
+  `export_presets.cfg` (now: 2). Never lower it.
 - Package id stays `com.mahesh737531.zombiesurvival`.
 
-Current status: **Step 1 — Android export + CI + APK delivery working**.
-Gameplay is still a placeholder; added one confirmed step at a time.
+Current status: **Step 2 — player movement + virtual controls + 3D ground**.
+Zombies/combat are not added yet.

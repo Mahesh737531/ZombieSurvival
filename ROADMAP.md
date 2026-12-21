@@ -5,10 +5,10 @@ APK assembled into the phone's Downloads folder, installed and tested.
 
 - [x] **Step 0** — Project structure + GitHub/Actions checks
 - [x] **Step 1** — Export preset, committed keystore, GitHub Actions build, APK -> Downloads
-- [ ] **Step 2** — Player movement + virtual joystick/buttons on a 3D ground
+- [x] **Step 2** — Player movement + virtual joystick/buttons on a 3D ground
 - [ ] **Step 3** — Zombies: spawn, chase, damage
 - [ ] **Step 4** — Combat + HUD (health/ammo) + game over / restart
 - [ ] **Step 5** — Waves, pickups, audio, polish
 
 Rebuild safety: same `debug.keystore` every time and monotonic `version/code`
-in `export_presets.cfg`.
+in `export_presets.cfg` (now 2).
