@@ -14,13 +14,14 @@ func _init() -> void:
 	print("DBG setup player=", _player, " skel=", _skel)
 	print("DBG anims=", ap.get_animation_list(), " has_idle=", ap.has_animation("idle"), " has_clips_idle=", ap.has_animation("clips/idle"))
 
-func _process(_delta: float) -> void:
+func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames == 2:
 		_dump("frame2")
 	if _frames == 20:
 		_dump("frame20")
-		quit()
+		return true
+	return false
 
 func _dump(tag: String) -> void:
 	var ap = _player.get("_anim")
