@@ -75,9 +75,9 @@ func _fit_model() -> void:
 	var scale_factor := 1.8 / box.size.y
 	_model.scale = Vector3.ONE * scale_factor
 	_model.position = Vector3(
-		-box.center.x * scale_factor,
+		-box.get_center().x * scale_factor,
 		-box.position.y * scale_factor,
-		-box.center.z * scale_factor
+		-box.get_center().z * scale_factor
 	)
 
 func _relative_transform(node: Node3D) -> Transform3D:
