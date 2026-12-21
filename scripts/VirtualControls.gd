@@ -19,6 +19,9 @@ var _cam_finger := -1
 var _cam_last := Vector2.ZERO
 var _look_delta := Vector2.ZERO
 
+var _settings_pos := Vector2.ZERO
+var _settings_r := 34.0
+
 func _ready() -> void:
 	anchor_right = 1.0
 	anchor_bottom = 1.0
@@ -37,6 +40,7 @@ func _layout() -> void:
 	_btn_radius = clampf(s.y * 0.065, 42.0, 64.0)
 	_jump_center = Vector2(s.x - _btn_radius - 28.0, s.y - _btn_radius - 28.0)
 	_sprint_center = Vector2(s.x - 3.0 * _btn_radius - 56.0, s.y - _btn_radius - 28.0)
+	_settings_pos = Vector2(s.x - 46.0, 46.0)
 	queue_redraw()
 
 func consume_look() -> Vector2:
@@ -44,7 +48,13 @@ func consume_look() -> Vector2:
 	_look_delta = Vector2.ZERO
 	return d
 
+func _settings_open() -> bool:
+	var sp := get_tree().get_first_node_in_group("settings_panel")
+	return sp != null and bool(sp.call("is_open"))
+
 func _input(event: InputEvent) -> void:
+	if _settings_open():
+		return
 	if event is InputEventScreenTouch:
 		_handle_touch(event as InputEventScreenTouch)
 	elif event is InputEventScreenDrag:
@@ -68,6 +78,14 @@ func _handle_touch(t: InputEventScreenTouch) -> void:
 
 func _start_pointer(idx: int, pos: Vector2) -> void:
 	var half: float = get_viewport().size.x * 0.5
+	if _near(pos, _settings_pos, _settings_r * 1.2):
+		_joy_finger = -1
+		_joy_vector = Vector2.ZERO
+		_cam_finger = -1
+		var sp := get_tree().get_first_node_in_group("settings_panel")
+		if sp != null:
+			sp.call("open_panel")
+		return
 	if _near(pos, _jump_center, _btn_radius * 1.2) and _jump_finger == -1:
 		_jump_finger = idx
 	elif _near(pos, _sprint_center, _btn_radius * 1.2) and _sprint_finger == -1:
@@ -119,9 +137,8 @@ func _near(p: Vector2, c: Vector2, r: float) -> bool:
 	return p.distance_to(c) <= r
 
 func _draw() -> void:
-	var half: float = get_viewport().size.x * 0.5
-	draw_line(Vector2(half, 0.0), Vector2(half, get_viewport().size.y),
-		Color(1.0, 1.0, 1.0, 0.08), 2.0)
+	draw_circle(_settings_pos, _settings_r, Color(0.20, 0.22, 0.30, 0.85))
+	draw_arc(_settings_pos, _settings_r, 0.0, TAU, 32, Color(1.0, 1.0, 1.0, 0.6), 2.0)
 
 	# Left half: dynamic joystick, appears wherever the finger went down.
 	if _joy_finger != -1 or _joy_vector != Vector2.ZERO:
@@ -143,5 +160,5 @@ func _draw() -> void:
 			HORIZONTAL_ALIGNMENT_CENTER, 200.0, 24, Color.WHITE)
 		draw_string(font, _sprint_center + Vector2(-100.0, 8.0), "SPRINT",
 			HORIZONTAL_ALIGNMENT_CENTER, 200.0, 22, Color.WHITE)
-		draw_string(font, Vector2(half + 24.0, 48.0), "DRAG RIGHT HALF: LOOK",
-			HORIZONTAL_ALIGNMENT_LEFT, 600.0, 22, Color(1.0, 1.0, 1.0, 0.65))
+		draw_string(font, _settings_pos + Vector2(-30.0, 8.0), "SET",
+			HORIZONTAL_ALIGNMENT_CENTER, 60.0, 20, Color.WHITE)

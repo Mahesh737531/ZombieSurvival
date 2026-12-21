@@ -11,4 +11,4 @@ APK assembled into the phone's Downloads folder, installed and tested.
 - [ ] **Step 5** — Waves, pickups, audio, polish
 
 Rebuild safety: same `debug.keystore` every time and monotonic `version/code`
-in `export_presets.cfg` (now 3).
+in `export_presets.cfg` (now 4). Camera distance is user-configurable in Settings and persisted.

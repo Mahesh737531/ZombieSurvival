@@ -2,10 +2,12 @@ extends Node3D
 
 const PlayerScript = preload("res://scripts/Player.gd")
 const ControlsScript = preload("res://scripts/VirtualControls.gd")
+const SettingsScript = preload("res://scripts/SettingsPanel.gd")
 
 var player: CharacterBody3D
 var camera: Camera3D
 var controls: Control
+var settings: Control
 
 var cam_yaw := 0.0
 var cam_pitch := 0.45
@@ -33,6 +35,10 @@ func _ready() -> void:
 	controls = ControlsScript.new()
 	controls.name = "VirtualControls"
 	layer.add_child(controls)
+
+	settings = SettingsScript.new()
+	settings.name = "SettingsPanel"
+	layer.add_child(settings)
 
 	var p: CharacterBody3D = PlayerScript.new()
 	p.name = "Player"
@@ -101,7 +107,9 @@ func _process(delta: float) -> void:
 		cam_pitch = clampf(cam_pitch + look.y * 0.005, -0.15, 0.95)
 		player.set("cam_yaw", cam_yaw)
 
-	var dist := 13.0
+	var dist: float = 13.0
+	if settings != null:
+		dist = float(settings.get("camera_distance"))
 	var cp := cos(cam_pitch)
 	var offset := Vector3(sin(cam_yaw) * cp, sin(cam_pitch) + 0.35, cos(cam_yaw) * cp) * dist
 	var want := player.position + offset + Vector3(0.0, 1.0, 0.0)
