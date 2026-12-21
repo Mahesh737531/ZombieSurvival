@@ -15,6 +15,14 @@ produces a fresh APK that is copied into this phone's Downloads folder.
 - `SET` button (top-right): settings — drag/slider or `+`/`-` to set camera distance (range 4–24, **default 5**). Saved on device. Camera focuses on upper body for closer framing.
 - Keyboard fallback for desktop: WASD move, Space jump, Shift sprint
 
+## Step 3 — Zombies
+
+- 4 zombies spawn around the player at start; 1 more every 7 seconds (max 10)
+- Zombies chase the player and deal 12 damage once per second on contact
+- Player health: 100; top-left HP bar drops on hit and the screen flashes red
+- Getting hit also knocks the player back briefly
+- Combat, ammo, game over and restart are still Step 4
+
 ## Download latest APK
 
 ```bash
@@ -29,8 +37,8 @@ bash download-apk.sh
   regenerate it unless the app is uninstalled first; otherwise Android will
   reject the update with a signature conflict.
 - Before shipping a **new gameplay step**, increment `version/code` in
-  `export_presets.cfg` (now: 12). Never lower it.
+  `export_presets.cfg` (now: 13). Never lower it.
 - Package id stays `com.mahesh737531.zombiesurvival`.
 
-Current status: **Step 2 — player movement + virtual controls + 3D ground**.
-Zombies/combat are not added yet.
+Current status: **Step 3 — zombies spawn + chase + damage**.
+Combat/HUD/game over are not added yet.

@@ -3,11 +3,21 @@ extends Node3D
 const PlayerScript = preload("res://scripts/Player.gd")
 const ControlsScript = preload("res://scripts/VirtualControls.gd")
 const SettingsScript = preload("res://scripts/SettingsPanel.gd")
+const ZombieScript = preload("res://scripts/Zombie.gd")
+const HudScript = preload("res://scripts/Hud.gd")
+
+const MAX_ZOMBIES := 10
+const SPAWN_INTERVAL := 7.0
 
 var player: CharacterBody3D
 var camera: Camera3D
 var controls: Control
 var settings: Control
+var hud: Control
+var zombies := []
+var _landmark_spots := []
+var _spawn_timer := 0.0
+var _zombie_id := 0
 
 var cam_yaw := 0.0
 var cam_pitch := 0.45
@@ -45,12 +55,20 @@ func _ready() -> void:
 	p.position = Vector3(0.0, 1.0, 0.0)
 	add_child(p)
 	p.set("controls", controls)
+	p.add_to_group("player")
 	player = p
+
+	hud = HudScript.new()
+	hud.name = "Hud"
+	layer.add_child(hud)
+	hud.call("setup", p)
 
 	camera = Camera3D.new()
 	camera.name = "Camera3D"
 	camera.position = Vector3(0.0, 5.1, 4.5)
 	add_child(camera)
+
+	_spawn_initial_zombies()
 
 func _build_ground() -> void:
 	var ground := StaticBody3D.new()
@@ -72,12 +90,12 @@ func _build_ground() -> void:
 	add_child(ground)
 
 func _build_landmarks() -> void:
-	var spots := [
+	_landmark_spots = [
 		Vector3(-8.0, 0.0, -6.0), Vector3(9.0, 0.0, -4.0),
 		Vector3(-14.0, 0.0, 8.0), Vector3(12.0, 0.0, 11.0),
 		Vector3(3.0, 0.0, -16.0), Vector3(-4.0, 0.0, 17.0),
 	]
-	for pos in spots:
+	for pos in _landmark_spots:
 		var body := StaticBody3D.new()
 		body.position = pos
 		var mesh := MeshInstance3D.new()
@@ -96,6 +114,43 @@ func _build_landmarks() -> void:
 		col.shape = shape
 		body.add_child(col)
 		add_child(body)
+
+func _physics_process(delta: float) -> void:
+	_spawn_timer += delta
+	if _spawn_timer >= SPAWN_INTERVAL:
+		_spawn_timer = 0.0
+		_spawn_zombie()
+
+func _spawn_initial_zombies() -> void:
+	for _i in range(4):
+		_spawn_zombie()
+
+func _spawn_zombie() -> void:
+	if player == null or zombies.size() >= MAX_ZOMBIES:
+		return
+	var z: CharacterBody3D = ZombieScript.new()
+	z.name = "Zombie%d" % _zombie_id
+	_zombie_id += 1
+	var pos := Vector3.ZERO
+	for _i in range(12):
+		var angle := randf() * TAU
+		var radius := randf_range(12.0, 20.0)
+		pos = player.position + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+		pos.x = clampf(pos.x, -36.0, 36.0)
+		pos.z = clampf(pos.z, -36.0, 36.0)
+		var blocked := false
+		for spot in _landmark_spots:
+			var flat := Vector2(pos.x - spot.x, pos.z - spot.z)
+			if flat.length() < 2.5:
+				blocked = true
+				break
+		if not blocked:
+			break
+	pos.y = 1.0
+	z.global_position = pos
+	z.set("target", player)
+	add_child(z)
+	zombies.append(z)
 
 func _process(delta: float) -> void:
 	if player == null or camera == null:

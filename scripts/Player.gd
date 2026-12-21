@@ -1,10 +1,15 @@
 extends CharacterBody3D
 
+signal health_changed(current: float, maximum: float)
+signal damaged(amount: float)
+
 const WALK_SPEED := 5.0
 const SPRINT_SPEED := 8.5
 const ACCEL := 14.0
 const FRICTION := 18.0
 const GRAVITY := 20.0
+const KNOCKBACK := 6.0
+const KNOCKBACK_FRICTION := 18.0
 const CHAR_HEIGHT := 3.2
 const CHAR_RADIUS := 0.6
 
@@ -23,6 +28,9 @@ var _anim: AnimationPlayer
 var _current_anim := ""
 var _jump_lock := false
 var _move_amount := 0.0
+var health: float = 100.0
+var max_health: float = 100.0
+var _knockback := Vector3.ZERO
 
 func _ready() -> void:
 	if controls == null:
@@ -161,6 +169,17 @@ func _set_anim(name: String) -> void:
 		_anim.play(full)
 		_current_anim = name
 
+func take_damage(amount: float, from_position: Vector3) -> void:
+	if health <= 0.0:
+		return
+	health = maxf(health - amount, 0.0)
+	health_changed.emit(health, max_health)
+	damaged.emit(amount)
+	var away := global_position - from_position
+	away.y = 0.0
+	if away.length() > 0.01:
+		_knockback += away.normalized() * KNOCKBACK
+
 func _physics_process(delta: float) -> void:
 	var input := Vector2.ZERO
 	var sprinting := false
@@ -183,8 +202,9 @@ func _physics_process(delta: float) -> void:
 	var horiz := Vector3(velocity.x, 0.0, velocity.z)
 	var step := (ACCEL if dir.length() > 0.01 else FRICTION) * delta
 	horiz = horiz.move_toward(target, step)
-	velocity.x = horiz.x
-	velocity.z = horiz.z
+	velocity.x = horiz.x + _knockback.x
+	velocity.z = horiz.z + _knockback.z
+	_knockback = _knockback.move_toward(Vector3.ZERO, KNOCKBACK_FRICTION * delta)
 
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
