@@ -23,6 +23,7 @@ var _model: Node3D
 var _anim: AnimationPlayer
 var _current_anim := ""
 var _jump_lock := false
+var _move_amount := 0.0
 
 func _ready() -> void:
 	if controls == null:
@@ -127,8 +128,23 @@ func _first_anim(scene) -> Animation:
 func _put_clip(lib: AnimationLibrary, name: String, anim: Animation, loop: bool) -> void:
 	if lib == null or anim == null:
 		return
+	_strip_root_motion(anim)
 	anim.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
 	lib.add_animation(name, anim)
+
+func _strip_root_motion(anim: Animation) -> void:
+	for i in range(anim.get_track_count()):
+		var path := String(anim.track_get_path(i))
+		if not path.ends_with("mixamorig_Hips"):
+			continue
+		for k in range(anim.track_get_key_count(i)):
+			var value = anim.track_get_key_value(i, k)
+			if typeof(value) != TYPE_VECTOR3:
+				continue
+			var vec: Vector3 = value
+			vec.x = 0.0
+			vec.z = 0.0
+			anim.track_set_key_value(i, k, vec)
 
 func _on_anim_finished(_name) -> void:
 	if _jump_lock:
@@ -179,16 +195,17 @@ func _physics_process(delta: float) -> void:
 		_set_anim("jump")
 	_was_jump = jump
 
+	_move_amount = lerp(_move_amount, dir.length(), clampf(delta * 10.0, 0.0, 1.0))
 	if not _jump_lock:
-		if dir.length() > 0.1 and sprinting:
+		if _move_amount > 0.25 and sprinting:
 			_set_anim("run")
-		elif dir.length() > 0.1:
+		elif _move_amount > 0.15:
 			_set_anim("walk")
 		else:
 			_set_anim("idle")
 
 	if dir.length() > 0.05:
-		var want_yaw := atan2(-dir.x, -dir.z)
+		var want_yaw := atan2(dir.x, dir.z)
 		rotation.y = lerp_angle(rotation.y, want_yaw, clampf(delta * 10.0, 0.0, 1.0))
 
 	move_and_slide()
