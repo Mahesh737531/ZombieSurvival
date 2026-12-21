@@ -25,7 +25,7 @@ produces a fresh APK that is copied into this phone's Downloads folder.
 
 ## Step 4 — Combat + HUD + Restart
 
-- Hold `FIRE` to shoot toward the camera-facing direction (12 rounds, auto-reload in 1.2 s)
+- A crosshair sits at the exact screen center. Aim by dragging the right half (camera/crosshair moves together); hold `FIRE` to shoot through the crosshair (12 rounds, auto-reload in 1.2 s)
 - Each hit deals 10 damage; 3 hits kill a zombie (30 HP)
 - HUD: HP bar + ammo + zombie count + kill count
 - At 0 HP a **GAME OVER** overlay appears; tap **RESTART** to restart the run
@@ -45,7 +45,7 @@ bash download-apk.sh
   regenerate it unless the app is uninstalled first; otherwise Android will
   reject the update with a signature conflict.
 - Before shipping a **new gameplay step**, increment `version/code` in
-  `export_presets.cfg` (now: 15). Never lower it.
+  `export_presets.cfg` (now: 16). Never lower it.
 - Package id stays `com.mahesh737531.zombiesurvival`.
 
 Current status: **Step 4 — combat + full HUD + game over/restart**.

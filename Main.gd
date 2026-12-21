@@ -73,6 +73,8 @@ func _ready() -> void:
 	camera.name = "Camera3D"
 	camera.position = Vector3(0.0, 5.1, 4.5)
 	add_child(camera)
+	camera.add_to_group("main_camera")
+	p.set("camera", camera)
 
 	_spawn_initial_zombies()
 

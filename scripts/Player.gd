@@ -29,6 +29,7 @@ const RunScene = preload("res://assets/models/animations/Running.fbx")
 const JumpScene = preload("res://assets/models/animations/Jumping.fbx")
 
 var controls: Node
+var camera: Camera3D
 var cam_yaw := 0.0
 var _was_jump := false
 
@@ -214,19 +215,27 @@ func _start_reload() -> void:
 	notify_ammo()
 
 func _fire() -> void:
-	var from := global_position + Vector3(0.0, 1.35, 0.0)
-	var dir := Vector3(-sin(cam_yaw), 0.0, -cos(cam_yaw))
-	var to := from + dir * SHOT_RANGE
-	var query := PhysicsRayQueryParameters3D.create(from, to)
-	query.collision_mask = 2
+	if camera == null:
+		camera = get_viewport().get_camera_3d()
+	if camera == null:
+		return
+
+	var muzzle := global_position + Vector3(0.0, 1.35, 0.0)
+	var screen_center: Vector2 = get_viewport().size * 0.5
+	var ray_from := camera.project_ray_origin(screen_center)
+	var ray_dir := camera.project_ray_normal(screen_center)
+	var ray_to := ray_from + ray_dir * SHOT_RANGE
+
+	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to)
+	query.collision_mask = 3 # world (1) + zombies (2); player is layer 4
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	var end = to
+	var end = ray_to
 	if not hit.is_empty():
-		end = hit.get("position", to)
+		end = hit.get("position", ray_to)
 		var collider = hit.get("collider")
 		if collider != null and collider.has_method("take_damage"):
 			collider.call("take_damage", SHOT_DAMAGE)
-	_draw_tracer(from, end)
+	_draw_tracer(muzzle, end)
 
 func _draw_tracer(from: Vector3, to: Vector3) -> void:
 	var tracer := MeshInstance3D.new()

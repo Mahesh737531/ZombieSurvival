@@ -103,6 +103,16 @@ func _draw() -> void:
 			"ZOMBIES %d    KILLS %d" % [zombie_count, kills],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.80, 0.90, 1.0))
 
+	# Crosshair marks the exact screen point the shots are aimed through.
+	if not game_over:
+		var c := size * 0.5
+		var cross_col := Color(1.0, 1.0, 1.0, 0.90)
+		draw_arc(c, 11.0, 0.0, TAU, 24, cross_col, 2.0)
+		draw_line(c + Vector2(-22.0, 0.0), c + Vector2(-6.0, 0.0), cross_col, 2.0)
+		draw_line(c + Vector2(6.0, 0.0), c + Vector2(22.0, 0.0), cross_col, 2.0)
+		draw_line(c + Vector2(0.0, -22.0), c + Vector2(0.0, -6.0), cross_col, 2.0)
+		draw_line(c + Vector2(0.0, 6.0), c + Vector2(0.0, 22.0), cross_col, 2.0)
+
 	if game_over:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, 0.66))
 		if font != null:
