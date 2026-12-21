@@ -94,12 +94,12 @@ func _process(_delta: float) -> void:
 		v.y -= 1.0
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 		v.y += 1.0
-	move_vector = v.clamped(1.0)
+	move_vector = v.limit_length(1.0)
 	jump_pressed = _jump_finger != -1 or Input.is_key_pressed(KEY_SPACE)
 	sprint_held = _sprint_finger != -1 or Input.is_key_pressed(KEY_SHIFT)
 
 func _update_joy(p: Vector2) -> void:
-	_joy_vector = (p - _joy_center).clamped(_joy_radius) / _joy_radius
+	_joy_vector = (p - _joy_center).limit_length(_joy_radius) / _joy_radius
 	queue_redraw()
 
 func _near(p: Vector2, c: Vector2, r: float) -> bool:
