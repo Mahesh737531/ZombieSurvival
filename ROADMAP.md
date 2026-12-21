@@ -11,4 +11,4 @@ APK assembled into the phone's Downloads folder, installed and tested.
 - [ ] **Step 5** — Waves, pickups, audio, polish
 
 Rebuild safety: same `debug.keystore` every time and monotonic `version/code`
-in `export_presets.cfg` (now 11). Camera distance is user-configurable in Settings (range 4–24, default 5) and persisted, focused on upper body. Main character is Maria.fbx at 3.2 m with idle/walk/run/jump FBX clips, root motion stripped (vertical stripped for jump so physics drives height), facing corrected, coyote-time/buffered/variable-height jump.
+in `export_presets.cfg` (now 12). Camera distance is user-configurable in Settings (range 4–24, default 5) and persisted, focused on upper body. Main character is Maria.fbx at 3.2 m. Idle/walk/run horizontal root motion is stripped so loops stay in place; the supplied `Jumping.fbx` is played unchanged as-is with no physics jump added. Facing is corrected.

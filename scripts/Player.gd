@@ -5,10 +5,6 @@ const SPRINT_SPEED := 8.5
 const ACCEL := 14.0
 const FRICTION := 18.0
 const GRAVITY := 20.0
-const JUMP_SPEED := 9.0
-const EXTRA_GRAVITY := 30.0
-const COYOTE_TIME := 0.12
-const JUMP_BUFFER := 0.12
 const CHAR_HEIGHT := 3.2
 const CHAR_RADIUS := 0.6
 
@@ -27,8 +23,6 @@ var _anim: AnimationPlayer
 var _current_anim := ""
 var _jump_lock := false
 var _move_amount := 0.0
-var _coyote := 0.0
-var _jump_buffer := 0.0
 
 func _ready() -> void:
 	if controls == null:
@@ -104,7 +98,7 @@ func _install_animations() -> void:
 	_put_clip(lib, "idle", _first_anim(IdleScene), true)
 	_put_clip(lib, "walk", _first_anim(WalkScene), true)
 	_put_clip(lib, "run", _first_anim(RunScene), true)
-	_put_clip(lib, "jump", _first_anim(JumpScene), false, true)
+	_put_clip(lib, "jump", _first_anim(JumpScene), false, false) # supplied Jumping.fbx, unmodified
 
 	if not lib.has_animation("idle") and _anim.get_animation_list().size() > 0:
 		_put_clip(lib, "idle", _anim.get_animation(String(_anim.get_animation_list()[0])).duplicate() as Animation, true)
@@ -130,14 +124,15 @@ func _first_anim(scene) -> Animation:
 	inst.free()
 	return result
 
-func _put_clip(lib: AnimationLibrary, name: String, anim: Animation, loop: bool, strip_y: bool = false) -> void:
+func _put_clip(lib: AnimationLibrary, name: String, anim: Animation, loop: bool, strip_root: bool = true) -> void:
 	if lib == null or anim == null:
 		return
-	_strip_root_motion(anim, strip_y)
+	if strip_root:
+		_strip_root_motion(anim)
 	anim.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
 	lib.add_animation(name, anim)
 
-func _strip_root_motion(anim: Animation, strip_y: bool) -> void:
+func _strip_root_motion(anim: Animation) -> void:
 	for i in range(anim.get_track_count()):
 		var path := String(anim.track_get_path(i))
 		if not path.ends_with("mixamorig_Hips"):
@@ -149,12 +144,10 @@ func _strip_root_motion(anim: Animation, strip_y: bool) -> void:
 			var vec: Vector3 = value
 			vec.x = 0.0
 			vec.z = 0.0
-			if strip_y:
-				vec.y = 0.0
 			anim.track_set_key_value(i, k, vec)
 
 func _on_anim_finished(_name) -> void:
-	if _jump_lock and is_on_floor():
+	if _jump_lock:
 		_jump_lock = false
 		_set_anim("idle")
 
@@ -196,25 +189,12 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 
-	if is_on_floor():
-		_coyote = COYOTE_TIME
-	else:
-		_coyote = maxf(_coyote - delta, 0.0)
-
-	if jump and not _was_jump:
-		_jump_buffer = JUMP_BUFFER
-	_was_jump = jump
-	_jump_buffer = maxf(_jump_buffer - delta, 0.0)
-
-	if _jump_buffer > 0.0 and _coyote > 0.0:
-		velocity.y = JUMP_SPEED
-		_jump_buffer = 0.0
-		_coyote = 0.0
+	# The supplied Jumping.fbx drives the whole jump visual. No physics launch
+	# is added, so its original hip motion is used exactly as provided.
+	if jump and not _was_jump and not _jump_lock:
 		_jump_lock = true
 		_set_anim("jump")
-
-	if not jump and velocity.y > 0.0:
-		velocity.y -= EXTRA_GRAVITY * delta
+	_was_jump = jump
 
 	_move_amount = lerp(_move_amount, dir.length(), clampf(delta * 10.0, 0.0, 1.0))
 	if not _jump_lock:
@@ -228,9 +208,5 @@ func _physics_process(delta: float) -> void:
 	if dir.length() > 0.05:
 		var want_yaw := atan2(dir.x, dir.z)
 		rotation.y = lerp_angle(rotation.y, want_yaw, clampf(delta * 10.0, 0.0, 1.0))
-
-	if _jump_lock and is_on_floor() and velocity.y <= 0.0:
-		_jump_lock = false
-		_set_anim("idle")
 
 	move_and_slide()
