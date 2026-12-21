@@ -104,7 +104,7 @@ func _install_animations() -> void:
 	_put_clip(lib, "idle", _first_anim(IdleScene), true)
 	_put_clip(lib, "walk", _first_anim(WalkScene), true)
 	_put_clip(lib, "run", _first_anim(RunScene), true)
-	_put_clip(lib, "jump", _first_anim(JumpScene), false)
+	_put_clip(lib, "jump", _first_anim(JumpScene), false, true)
 
 	if not lib.has_animation("idle") and _anim.get_animation_list().size() > 0:
 		_put_clip(lib, "idle", _anim.get_animation(String(_anim.get_animation_list()[0])).duplicate() as Animation, true)
@@ -130,14 +130,14 @@ func _first_anim(scene) -> Animation:
 	inst.free()
 	return result
 
-func _put_clip(lib: AnimationLibrary, name: String, anim: Animation, loop: bool) -> void:
+func _put_clip(lib: AnimationLibrary, name: String, anim: Animation, loop: bool, strip_y: bool = false) -> void:
 	if lib == null or anim == null:
 		return
-	_strip_root_motion(anim)
+	_strip_root_motion(anim, strip_y)
 	anim.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
 	lib.add_animation(name, anim)
 
-func _strip_root_motion(anim: Animation) -> void:
+func _strip_root_motion(anim: Animation, strip_y: bool) -> void:
 	for i in range(anim.get_track_count()):
 		var path := String(anim.track_get_path(i))
 		if not path.ends_with("mixamorig_Hips"):
@@ -149,12 +149,12 @@ func _strip_root_motion(anim: Animation) -> void:
 			var vec: Vector3 = value
 			vec.x = 0.0
 			vec.z = 0.0
+			if strip_y:
+				vec.y = 0.0
 			anim.track_set_key_value(i, k, vec)
 
 func _on_anim_finished(_name) -> void:
-	if _anim != null:
-		_anim.speed_scale = 1.0
-	if _jump_lock:
+	if _jump_lock and is_on_floor():
 		_jump_lock = false
 		_set_anim("idle")
 
@@ -211,8 +211,6 @@ func _physics_process(delta: float) -> void:
 		_jump_buffer = 0.0
 		_coyote = 0.0
 		_jump_lock = true
-		if _anim != null:
-			_anim.speed_scale = 1.8
 		_set_anim("jump")
 
 	if not jump and velocity.y > 0.0:
@@ -233,7 +231,6 @@ func _physics_process(delta: float) -> void:
 
 	if _jump_lock and is_on_floor() and velocity.y <= 0.0:
 		_jump_lock = false
-	if not _jump_lock and _anim != null and _anim.speed_scale != 1.0:
-		_anim.speed_scale = 1.0
+		_set_anim("idle")
 
 	move_and_slide()
