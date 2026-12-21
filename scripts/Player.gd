@@ -153,7 +153,7 @@ func _strip_root_motion(anim: Animation) -> void:
 
 func _on_anim_finished(_name) -> void:
 	if _anim != null:
-		_anim.playback_speed = 1.0
+		_anim.speed_scale = 1.0
 	if _jump_lock:
 		_jump_lock = false
 		_set_anim("idle")
@@ -212,7 +212,7 @@ func _physics_process(delta: float) -> void:
 		_coyote = 0.0
 		_jump_lock = true
 		if _anim != null:
-			_anim.playback_speed = 1.8
+			_anim.speed_scale = 1.8
 		_set_anim("jump")
 
 	if not jump and velocity.y > 0.0:
@@ -233,7 +233,7 @@ func _physics_process(delta: float) -> void:
 
 	if _jump_lock and is_on_floor() and velocity.y <= 0.0:
 		_jump_lock = false
-	if not _jump_lock and _anim != null and _anim.playback_speed != 1.0:
-		_anim.playback_speed = 1.0
+	if not _jump_lock and _anim != null and _anim.speed_scale != 1.0:
+		_anim.speed_scale = 1.0
 
 	move_and_slide()
