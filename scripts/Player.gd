@@ -138,8 +138,11 @@ func _on_anim_finished(_name) -> void:
 func _set_anim(name: String) -> void:
 	if _anim == null or name == "" or name == _current_anim:
 		return
-	if _anim.has_animation(name):
-		_anim.play(name)
+	var full := "clips/" + name
+	if not _anim.has_animation(full) and _anim.has_animation(name):
+		full = name
+	if _anim.has_animation(full):
+		_anim.play(full)
 		_current_anim = name
 
 func _physics_process(delta: float) -> void:

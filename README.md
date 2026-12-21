@@ -29,7 +29,7 @@ bash download-apk.sh
   regenerate it unless the app is uninstalled first; otherwise Android will
   reject the update with a signature conflict.
 - Before shipping a **new gameplay step**, increment `version/code` in
-  `export_presets.cfg` (now: 7). Never lower it.
+  `export_presets.cfg` (now: 8). Never lower it.
 - Package id stays `com.mahesh737531.zombiesurvival`.
 
 Current status: **Step 2 — player movement + virtual controls + 3D ground**.
