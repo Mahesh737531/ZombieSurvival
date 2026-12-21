@@ -23,3 +23,4 @@ jobs:
         run: |
           timeout 240 godot --headless --editor --quit || true
           timeout 300 godot --headless --path . --script res://debug_inspect.gd
+          timeout 300 godot --headless --path . --script res://debug_player.gd
