@@ -94,13 +94,18 @@ func _install_animations() -> void:
 		_anim.name = "AnimationPlayer"
 		_model.add_child(_anim)
 
-	_install_clip("idle", _first_anim(IdleScene), true)
-	_install_clip("walk", _first_anim(WalkScene), true)
-	_install_clip("run", _first_anim(RunScene), true)
-	_install_clip("jump", _first_anim(JumpScene), false)
+	var lib := AnimationLibrary.new()
+	_put_clip(lib, "idle", _first_anim(IdleScene), true)
+	_put_clip(lib, "walk", _first_anim(WalkScene), true)
+	_put_clip(lib, "run", _first_anim(RunScene), true)
+	_put_clip(lib, "jump", _first_anim(JumpScene), false)
 
-	if not _anim.has_animation("idle") and _anim.get_animation_list().size() > 0:
-		_install_clip("idle", _anim.get_animation(String(_anim.get_animation_list()[0])).duplicate() as Animation, true)
+	if not lib.has_animation("idle") and _anim.get_animation_list().size() > 0:
+		_put_clip(lib, "idle", _anim.get_animation(String(_anim.get_animation_list()[0])).duplicate() as Animation, true)
+
+	if _anim.has_animation_library("clips"):
+		_anim.remove_animation_library("clips")
+	_anim.add_animation_library("clips", lib)
 
 	_anim.animation_finished.connect(_on_anim_finished)
 	_set_anim("idle")
@@ -119,13 +124,11 @@ func _first_anim(scene) -> Animation:
 	inst.free()
 	return result
 
-func _install_clip(name: String, anim: Animation, loop: bool) -> void:
-	if _anim == null or anim == null:
+func _put_clip(lib: AnimationLibrary, name: String, anim: Animation, loop: bool) -> void:
+	if lib == null or anim == null:
 		return
 	anim.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
-	if _anim.has_animation(name):
-		_anim.remove_animation(name)
-	_anim.add_animation(name, anim)
+	lib.add_animation(name, anim)
 
 func _on_anim_finished(_name) -> void:
 	if _jump_lock:
