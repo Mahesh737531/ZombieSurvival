@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddirqoh0ax0un"
+path.s3tc="res://.godot/imported/brick_rough.png-6f26f01b170af23955a15dec8cae430c.s3tc.ctex"
 path.etc2="res://.godot/imported/brick_rough.png-6f26f01b170af23955a15dec8cae430c.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/brick_rough.png"
-dest_files=["res://.godot/imported/brick_rough.png-6f26f01b170af23955a15dec8cae430c.etc2.ctex"]
+dest_files=["res://.godot/imported/brick_rough.png-6f26f01b170af23955a15dec8cae430c.s3tc.ctex", "res://.godot/imported/brick_rough.png-6f26f01b170af23955a15dec8cae430c.etc2.ctex"]
 
 [params]
 

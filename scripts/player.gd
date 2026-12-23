@@ -57,6 +57,7 @@ var _muzzles := {}
 var _strafe_yaw := 0.0
 ## Set by Main: used to pick stone footsteps on the roads and sand ones on the grass.
 var village: Node = null
+var _tracer_warm: MeshInstance3D = null
 var _anim_state := ""
 var _hit_react_t := 0.0
 
@@ -149,6 +150,7 @@ func _build_model() -> void:
 	_muzzle.add_child(_flash_mesh)
 
 	ModelKit.play(_anim, ["Idle_Gun", "Idle"])
+	_warm_shot_resources()
 
 
 ## Barrel tip of a gun, in hand-bone space, taken from the gun's own vertices: the barrel runs
@@ -206,6 +208,26 @@ func _attach_flash_to_muzzle() -> void:
 	if _flash_mesh != null and _flash_mesh.get_parent() != _muzzle:
 		_flash_mesh.reparent(_muzzle, false)
 		_flash_mesh.position = Vector3.ZERO
+
+
+## Builds one tracer at startup (hidden) so its mesh and unshaded material - and therefore its
+## shader - exist before the first shot, which is what made that shot hitch.
+func _warm_shot_resources() -> void:
+	if effects_root == null or not is_instance_valid(effects_root):
+		return
+	_tracer_warm = MeshInstance3D.new()
+	_tracer_warm.name = "TracerWarm"
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.05, 0.05, 1.0)
+	_tracer_warm.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1, 1, 1)
+	m.emission_enabled = true
+	m.emission = Color(1, 1, 1)
+	_tracer_warm.material_override = m
+	_tracer_warm.visible = false
+	effects_root.add_child(_tracer_warm)
 
 
 func _play_anim(state: String, speed: float = 1.0) -> void:

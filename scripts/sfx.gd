@@ -36,7 +36,7 @@ const STREAMS := {
 	"click": preload("res://audio/click.wav"),
 }
 
-const MUSIC := preload("res://audio/music.wav")
+const MUSIC := preload("res://audio/music.ogg")
 const POOL_SIZE := 12
 const MUSIC_BUS := "Music"
 const SFX_BUS := "SFX"
@@ -62,6 +62,29 @@ func _ready() -> void:
 	apply_volumes()
 
 
+## Decodes every stream once at -80 dB. OGG/Vorbis is decoded on first play, which used to make
+## the very first shot of the game stutter.
+func warmup() -> void:
+	var warm := AudioStreamPlayer.new()
+	warm.bus = SFX_BUS
+	add_child(warm)
+	warm.volume_db = -80.0
+	for key in STREAMS:
+		warm.stream = STREAMS[key]
+		warm.play()
+		warm.stop()
+	warm.stream = null
+	# one 3D player too, so its voice setup is done before the first zombie growls
+	if spatial_root != null and _spatial_pool.is_empty():
+		var p3 := AudioStreamPlayer3D.new()
+		p3.bus = SFX_BUS
+		p3.max_distance = 28.0
+		p3.unit_size = 7.0
+		p3.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		spatial_root.add_child(p3)
+		_spatial_pool.append(p3)
+
+
 func _ensure_buses() -> void:
 	for bus_name in [MUSIC_BUS, SFX_BUS]:
 		if AudioServer.get_bus_index(bus_name) == -1:
@@ -74,10 +97,14 @@ func _ensure_buses() -> void:
 func _start_music() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.bus = MUSIC_BUS
-	var stream: AudioStreamWAV = MUSIC.duplicate()
-	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	stream.loop_begin = 0
-	stream.loop_end = int(stream.get_length() * float(stream.mix_rate))
+	var stream: AudioStream = MUSIC.duplicate()
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	elif stream is AudioStreamWAV:
+		var w := stream as AudioStreamWAV
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		w.loop_end = int(w.get_length() * float(w.mix_rate))
 	_music.stream = stream
 	add_child(_music)
 	_music.play()

@@ -87,6 +87,9 @@ crates, by the trees.
   3 to 12 degrees (`AIM_ASSIST_FIRING_DEG`), so a zombie near the crosshair is grabbed
   automatically, and the camera is pulled onto that zombie at up to 2.6 rad/s within 20 degrees
   (`AIM_MAGNET_DEG` in `main.gd`). It never spins the view around on its own.
+- **First shot does not hitch**: `Sfx.warmup()` decodes every stream once at -80 dB when the world
+  starts, and the player builds one hidden tracer at startup so its mesh, material and shader are
+  ready before the first bullet. OGG is decoded on first play, which is what made that shot stutter.
 - **No shake while running**: the camera rig snaps onto the player every physics frame (with
   `process_physics_priority = 10`, so it runs after the player has moved), and the camera
   distance is smoothed with a 0.15 m deadband, so brushing past a prop cannot make the character
@@ -488,6 +491,21 @@ godot --headless --path . --script res://tests/jitter.gd --fixed-fps 60
 # footing: speed ramps up and stops quickly, animation follows the real speed, strafing is tight
 godot --headless --path . --script res://tests/movement.gd --fixed-fps 60
 ```
+
+## APK size (170 MB -> ~70 MB)
+
+The project's own assets are small (imported resources ~5 MB, audio 0.5 MB, textures 0.4 MB), so a
+170 MB APK is almost all **native engine libraries**. `export_presets.cfg` now ships:
+
+- `architectures/armeabi-v7a=false` - **arm64-v8a only** (every phone from ~2019 is arm64). This is
+  the single biggest saving: it removes a whole copy of the Godot engine from the APK.
+- `gradle_build/compress_native_libraries=true` - the `.so` files are stored compressed in the APK.
+- `exclude_filter="tests/*, android/*, tools/*, *.md, ..."` - tests, tools and docs are not packed.
+- Music is now `music.ogg` (93 KB) instead of a 1 MB WAV.
+
+For the smallest APK also export a **release** build (Project -> Export -> uncheck *Export With
+Debug*): debug builds keep symbols and are noticeably bigger. With arm64-only + compressed
+libraries a debug APK should land near 60-70 MB and a release APK lower still.
 
 ## Build the Android APK
 

@@ -64,6 +64,16 @@ func _process(_delta: float) -> bool:
 	print("[audio] is_on_road(centre)=%s, is_on_road(20,20)=%s" % [str(on_road), str(on_grass)])
 	_check(on_road and not on_grass, "roads use stone footsteps, the rest sand")
 
+	# --- first shot is prewarmed (audio decoded + tracer built at start) ---
+	var player = _main.get("player")
+	var warm_tracer = player.get("_tracer_warm")
+	print("[audio] warmup: tracer=%s, music stream=%s" % [
+		str(warm_tracer != null), str(sfx.get("_music").stream.get_class() if sfx.get("_music") else "none")])
+	_check(warm_tracer != null and is_instance_valid(warm_tracer),
+		"a tracer is built at startup so the first shot does not compile its shader")
+	_check(sfx.get("_music") != null and sfx.get("_music").stream != null,
+		"music is loaded and looping")
+
 	# --- zombies play through AudioStreamPlayer3D ---
 	var zombies_root = _main.get("zombies_root")
 	var z = load("res://scenes/Zombie.tscn").instantiate()

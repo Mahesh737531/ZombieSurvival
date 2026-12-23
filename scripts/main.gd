@@ -280,6 +280,7 @@ func _spawn_player() -> void:
 	player.weapon_changed.connect(ui.set_weapon)
 	player.village = village
 	sfx.spatial_root = effects_root
+	sfx.warmup()  # decode every sound now, so the first shot does not hitch
 	_last_health = player.health
 	cam_rig.position = Vector3.ZERO
 	# The spring arm must not collide with the player it is following.

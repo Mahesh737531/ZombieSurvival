@@ -3,16 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://g3exjq5sw1yh"
+path.s3tc="res://.godot/imported/concrete_albedo.png-7580db4b2685867506dff9d18d66c400.s3tc.ctex"
 path.etc2="res://.godot/imported/concrete_albedo.png-7580db4b2685867506dff9d18d66c400.etc2.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/concrete_albedo.png"
-dest_files=["res://.godot/imported/concrete_albedo.png-7580db4b2685867506dff9d18d66c400.etc2.ctex"]
+dest_files=["res://.godot/imported/concrete_albedo.png-7580db4b2685867506dff9d18d66c400.s3tc.ctex", "res://.godot/imported/concrete_albedo.png-7580db4b2685867506dff9d18d66c400.etc2.ctex"]
 
 [params]
 
