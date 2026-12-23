@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ZombieType" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/zombie_type.gd" id="1_type"]
+
+[resource]
+script = ExtResource("1_type")
+kind = "walker"
+speed = 2.4
+max_health = 60.0
+health_per_wave = 10.0
+damage = 8.0
+attack_interval = 1.0
+body_scale = 1.0
+body_color = Color(0.36, 0.55, 0.28, 1)
+score_value = 10

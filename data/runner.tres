@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ZombieType" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/zombie_type.gd" id="1_type"]
+
+[resource]
+script = ExtResource("1_type")
+kind = "runner"
+speed = 5.4
+max_health = 32.0
+health_per_wave = 4.0
+damage = 6.0
+attack_interval = 0.7
+body_scale = 0.78
+body_color = Color(0.82, 0.18, 0.18, 1)
+score_value = 15

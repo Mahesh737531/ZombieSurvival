@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="Weapon" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapon.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+id = "pistol"
+display_name = "PISTOL"
+damage = 34.0
+pellets = 1
+spread_deg = 0.0
+fire_rate = 0.45
+weapon_range = 32.0
+infinite_ammo = true
+start_ammo = 0
+max_ammo = 0
+ammo_per_pickup = 0
+unlock_wave = 1
+falloff_start = 0.0
+falloff_end = 0.0
+falloff_min = 1.0
+sound = "gun_pistol"
+muzzle_color = Color(1, 0.85, 0.45, 1)
+muzzle_energy = 4.0
+muzzle_size = 0.12

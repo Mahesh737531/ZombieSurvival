@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="Weapon" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapon.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+id = "machinegun"
+display_name = "MACHINE GUN"
+damage = 9.0
+pellets = 1
+spread_deg = 2.5
+fire_rate = 0.09
+weapon_range = 30.0
+infinite_ammo = false
+start_ammo = 150
+max_ammo = 300
+ammo_per_pickup = 45
+unlock_wave = 5
+falloff_start = 0.0
+falloff_end = 0.0
+falloff_min = 1.0
+sound = "gun_machinegun"
+muzzle_color = Color(1, 0.95, 0.6, 1)
+muzzle_energy = 3.0
+muzzle_size = 0.1
